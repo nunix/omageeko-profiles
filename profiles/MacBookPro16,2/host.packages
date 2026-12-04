@@ -1,0 +1,10 @@
+# Apple MacBookPro16,2 (T2) — no installable package is needed for this hardware.
+#
+# The T2 support this machine needs is a *kernel*: SLES's kernel-default has hci_bcm4377
+# (Bluetooth) but no t2bce_*/hid_appletb_* modules, so the internal keyboard, trackpad and
+# Touch Bar cannot work with it. Headless USB is not enough — see README.md, "Prerequisites".
+#
+# Everything else the machine needs is already in a minimal SLES 16.1 (kernel-firmware-all,
+# PipeWire, bluez) or comes from the layers (bluez-tools/bt-agent is layer 05's COMMON_PACKAGES).
+#
+# Keep this file (even empty): its presence says the profile was reviewed for host packages.

@@ -1,0 +1,10 @@
+# Host packages for this machine — layer 05, one root snapshot. One RPM name per line.
+#
+# Only what the hardware itself needs at runtime and nothing pulls in as a dependency, e.g.:
+#   kernel-default-extra       QCNFA765 Wi-Fi needs qrtr/qrtr-mhi, shipped only there
+#   fprintd fprintd-pam libfprint-2-2   fingerprint reader (also switches on the greeter branch)
+#   sof-firmware               audio DSP
+#   ddcutil                    external-monitor brightness (Omarchy's omarchy-brightness-display-ddc)
+#   bolt                       Thunderbolt/USB4 dock authorization
+#
+# Empty is a normal answer: most of what a laptop needs is already in a minimal SLES 16.1.
