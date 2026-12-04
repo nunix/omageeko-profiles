@@ -114,12 +114,22 @@ is `17P6610`, *older* than 21P4222 — it cannot move the T2 forward.
 
 ### 3.2 Kernel and userspace port (the Linux side)
 
-Already covered by §2.1 (T2-patched kernel) plus the port kept in
-`/var/lib/omageeko/t2` on the machine (upstream `macintog/t2touch` @ `5934b05`):
-`omageeko-t2-install.sh` builds `t2_sep_transport.ko`/`applesmc.ko` in an
-archlinux podman container against the running kernel's headers and stages
-`/opt/t2-touchid` (daemon, `t2touch`, units). `/etc/t2-touchid.conf` carries the
-T2 CDC-NCM peer (`fe80::aede:48ff:fe33:4455` on `enp230s0f1u1`).
+`touchid/t2touch-port/` in this profile is the whole port, committed so a
+reinstall does not have to rediscover it: upstream `macintog/t2touch` @ `5934b05`,
+the four local deltas (loader/unloader over `insmod` because `/usr/lib/modules` is
+read-only, `python` -> `/usr/bin/python3`, the hash-locked venv), and `fetch.sh`,
+which clones, builds `t2_sep_transport.ko`/`applesmc.ko` in an archlinux podman
+container against the running T2 kernel's headers, and runs the staging installer.
+See that directory's README for prerequisites; §2.1 is the kernel.
+
+```sh
+sudo <this profile>/touchid/t2touch-port/fetch.sh
+```
+
+It stages `/opt/t2-touchid` (daemon, `t2touch`, units), the systemd units, the
+D-Bus policy and `/etc/t2-touchid.conf`, which carries this machine's T2 CDC-NCM
+peer (`fe80::aede:48ff:fe33:4455` on `enp230s0f1u1`). It never touches
+`/var/lib/t2-touchid` (the provisioned identity and its journals).
 
 ### 3.3 Provision the identity (once per machine)
 

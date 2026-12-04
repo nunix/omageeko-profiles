@@ -98,7 +98,7 @@ check.sh                      structure check for every profile in profiles/
 profiles/
   _template/                  a skeleton to copy; not installed anywhere
   MacBookPro16,2/             a real profile (Apple T2 MacBook, the T2 kernel prerequisite included)
-    touchid/                  its Touch ID lock-screen integration (setup.sh + why each piece is needed)
+    touchid/                  its Touch ID: setup.sh (lock-screen PAM) and t2touch-port/ (the SEP port itself)
 ```
 
 Each profile directory has the same shape as the ones in omageeko-immutable's `sles/hosts/`:
@@ -233,7 +233,7 @@ files is affected by upstream changes.
 | Profile | Machine | What it carries |
 |---|---|---|
 | `_template` | none (skeleton) | empty comments explaining each file; copy it, do not install it |
-| `MacBookPro16,2` | Apple MacBook Pro 16,2 (T2, bare metal) | eDP-1 alone at 1.6, touchpad/gestures, `lumon`/`ghostty`/`brave`, no host packages — a README with the T2 kernel, dracut, `brcmfmac` and bridgeOS prerequisites a profile cannot install, plus `touchid/` for lock-screen Touch ID |
+| `MacBookPro16,2` | Apple MacBook Pro 16,2 (T2, bare metal) | eDP-1 alone at 1.6, touchpad/gestures, `lumon`/`ghostty`/`brave`, no host packages — a README with the T2 kernel, dracut, `brcmfmac` and bridgeOS prerequisites a profile cannot install, plus `touchid/` (the t2touch port and the lock-screen PAM integration) |
 
 ---
 

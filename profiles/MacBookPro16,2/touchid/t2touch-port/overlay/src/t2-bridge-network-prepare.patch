@@ -1,0 +1,13 @@
+diff --git a/src/t2-bridge-network-prepare.sh b/src/t2-bridge-network-prepare.sh
+index 373763a..f9b0290 100755
+--- a/src/t2-bridge-network-prepare.sh
++++ b/src/t2-bridge-network-prepare.sh
+@@ -45,7 +45,7 @@ host=${hosts[0]}
+   echo "T2 Bridge network configuration is invalid" >&2
+   exit 1
+ }
+-peer=$(printf '%s\n' "$host" | python -c '
++peer=$(printf '%s\n' "$host" | /usr/bin/python3 -c '
+ import ipaddress, sys
+ raw = sys.stdin.read()
+ if not raw.endswith("\n") or raw[:-1] != raw[:-1].strip():
