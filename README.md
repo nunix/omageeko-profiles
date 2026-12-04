@@ -233,7 +233,7 @@ files is affected by upstream changes.
 | Profile | Machine | What it carries |
 |---|---|---|
 | `_template` | none (skeleton) | empty comments explaining each file; copy it, do not install it |
-| `MacBookPro16,2` | Apple MacBook Pro 16,2 (T2, bare metal) | eDP-1 alone at 1.6, touchpad/gestures, `lumon`/`ghostty`/`brave`, no host packages — a README with the T2 kernel, dracut, `brcmfmac` and bridgeOS prerequisites a profile cannot install, plus `touchid/` (the t2touch port and the lock-screen PAM integration) |
+| `MacBookPro16,2` | Apple MacBook Pro 16,2 (T2, bare metal) | eDP-1 alone at 1.6, touchpad/gestures, `lumon`/`ghostty`/`brave`, no host packages — a README with the T2 kernel, dracut, `brcmfmac` and bridgeOS prerequisites a profile cannot install, plus `touchid/` (the t2touch port, the lock-screen PAM integration, and paste-ready agent prompts for the kernel and firmware prerequisites) |
 
 ---
 

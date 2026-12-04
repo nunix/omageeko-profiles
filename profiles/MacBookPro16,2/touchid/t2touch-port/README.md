@@ -27,12 +27,14 @@ the `t2touch` CLI, the workers, the applesmc packaging) is upstream's, unmodifie
 
 ## Prerequisites
 
-1. **A T2-patched kernel** (§2.1 of the profile README). The modules are built
+1. **A T2-patched kernel** (§2.1 of the profile README; if a reinstall lost it,
+   `../PROMPT-kernel.md` is a paste-ready task for an agent). The modules are built
    against the *running* kernel: `uname -r` must end in `-t2`, and
    `/var/lib/omageeko/t2/kbuild/<uname -r>/` must hold that kernel's headers
    (`linux-t2-headers` from `pkgs.omarchy.org`). Without the T2 modules there is
    no internal keyboard, so this is not optional.
-2. **bridgeOS ≥ 23P6068** on the SEP (§3.1 of the profile README). With 21P4222
+2. **bridgeOS ≥ 23P6068** on the SEP (§3.1 of the profile README;
+   `../PROMPT-bridgeos.md` for the macOS-side procedure). With 21P4222
    the identity create is rejected with SEP status `-13`, which the port records
    as `AKS_OUTCOME_UNKNOWN` and refuses to retry.
 3. `podman` and network access for the Arch build container and the venv.

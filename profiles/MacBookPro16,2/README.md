@@ -90,6 +90,10 @@ map the SEP (kernel + userspace port) → provision one identity → enroll → 
 lock screen's PAM. Only the first needs the machine-specific digging; the last is
 `touchid/setup.sh` in this profile.
 
+Two of the prerequisites are not files a repo can carry, so each has a
+paste-ready prompt for an agent: `touchid/PROMPT-kernel.md` (the T2 kernel on a
+fresh install) and `touchid/PROMPT-bridgeos.md` (the T2 firmware, run on macOS).
+
 ### 3.1 bridgeOS ≥ 23P6068 (the SEP side)
 
 The AKS create codec and the biometric protocol live in the **T2 firmware**, not
@@ -112,6 +116,10 @@ and is not needed afterwards.
 Do not use plain **⌘R**: that is the original Catalina recovery, whose bridgeOS
 is `17P6610`, *older* than 21P4222 — it cannot move the T2 forward.
 
+Agent prompt for this step: `touchid/PROMPT-bridgeos.md` (runs on macOS; includes
+the pre-flight check on the staged `BridgeVersion.plist` that catches the ⌘R case
+before anything is written).
+
 ### 3.2 Kernel and userspace port (the Linux side)
 
 `touchid/t2touch-port/` in this profile is the whole port, committed so a
@@ -125,6 +133,9 @@ See that directory's README for prerequisites; §2.1 is the kernel.
 ```sh
 sudo <this profile>/touchid/t2touch-port/fetch.sh
 ```
+
+Agent prompt for the kernel prerequisite: `touchid/PROMPT-kernel.md` (GRUB entry,
+initramfs with `t2bce_*`, the `kernel-default` fallback kept intact).
 
 It stages `/opt/t2-touchid` (daemon, `t2touch`, units), the systemd units, the
 D-Bus policy and `/etc/t2-touchid.conf`, which carries this machine's T2 CDC-NCM
