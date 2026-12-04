@@ -26,7 +26,7 @@ empty `host.packages` and only does its machine-independent part (`omageeko-hard
 | Bluetooth (BCM4377) | `hci_bcm4377` | present in SLES's kernel too |
 | Keyboard, trackpad, Touch Bar, audio | `apple-bce` → `t2bce_vhci`, `t2bce_core`, `t2bce_dma`, `hid_appletb_kbd`, `hid_appletb_bl`, `t2bce_audio` | **only in a T2-patched kernel** (§2.1) |
 | Temperature/fans | `applesmc` | mainline, works |
-| Touch ID | not supported on Linux | no `fprintd` here, and no fingerprint branch |
+| Touch ID | `t2_sep_transport` + t2touch userspace over the T2 SEP | **lock screen works** (§3); greeter/sudo/polkit stay password |
 
 ## 2. Prerequisites (a profile cannot carry these)
 
@@ -77,15 +77,120 @@ by layer 00 of omageeko-immutable (≥ `3dec26d`); if it reappears, read
 [`sles/hosts/README.md`](https://github.com/nunix/omageeko-immutable/blob/main/sles/hosts/README.md)
 and check `journalctl -b -u polkit` for `for [root]`.
 
-## 3. Manual after an install
+## 3. Touch ID (T2 SEP)
+
+State 2026-12-04: **works for the lock screen** — one fingerprint enrolled, the
+Linux-owned identity provisioned once, `omarchy system lock` unlocks with a touch
+(PAM stack proven with a direct `pam_authenticate` before relying on it). The
+screen after a reboot is still the SDDM greeter: password there, fingerprint from
+the first lock on.
+
+Four moving parts, in the order they must be done:
+map the SEP (kernel + userspace port) → provision one identity → enroll → wire the
+lock screen's PAM. Only the first needs the machine-specific digging; the last is
+`touchid/setup.sh` in this profile.
+
+### 3.1 bridgeOS ≥ 23P6068 (the SEP side)
+
+The AKS create codec and the biometric protocol live in the **T2 firmware**, not
+in macOS: `21P4222` (the build this machine came with) rejects create body v4
+*and* v5 with SEP status `-13` and creates nothing (a read-only op `0x51` stays
+`present=false`), and its BridgeXPC peer advertises protocol v1 only.
+
+What worked: let a macOS installer whose bundled `BridgeVersion.plist` says
+`23P6068` or newer run its **first phase**. On T2 Macs the firmware flash happens
+there, before the reboot; **the macOS install itself does not have to finish**
+and is not needed afterwards.
+
+1. APFS volume on an external disk (a 119 GB SD card was used), installer staged
+   by macOS 14.8.9 / build `23J631` (bridgeOS `23P6068`).
+2. Boot it — **⌥⌘R** network recovery or the staged installer — pick the external
+   volume as destination, let "Preparing…" finish and the machine reboot.
+3. Back in Linux: `sudo dmesg | grep 'SEP boot-policy'` must say
+   `bridgeOS 24.16.6005.0.0,0 epoch 1.0` (24P6005, what the card ended up on).
+
+Do not use plain **⌘R**: that is the original Catalina recovery, whose bridgeOS
+is `17P6610`, *older* than 21P4222 — it cannot move the T2 forward.
+
+### 3.2 Kernel and userspace port (the Linux side)
+
+Already covered by §2.1 (T2-patched kernel) plus the port kept in
+`/var/lib/omageeko/t2` on the machine (upstream `macintog/t2touch` @ `5934b05`):
+`omageeko-t2-install.sh` builds `t2_sep_transport.ko`/`applesmc.ko` in an
+archlinux podman container against the running kernel's headers and stages
+`/opt/t2-touchid` (daemon, `t2touch`, units). `/etc/t2-touchid.conf` carries the
+T2 CDC-NCM peer (`fe80::aede:48ff:fe33:4455` on `enp230s0f1u1`).
+
+### 3.3 Provision the identity (once per machine)
+
+The identity is created **in the SEP**, bound to that Linux install; it is not a
+file you can copy in. One create attempt per boot, and a rejection still freezes
+the journal (fail-closed), so verify before retrying anything.
+
+```sh
+# normal boot, transport not yet loaded for this boot
+sudo dmesg | grep 'SEP boot-policy'            # bridgeOS build sanity check
+cat /sys/module/t2_sep_transport/parameters/identity_create_version  # (after load)
+sudo systemctl start t2-sep-transport t2-native-first-run
+sudo journalctl -u t2-native-first-run -o cat  # {"state":"mapping-ready"}
+```
+
+`/var/lib/t2-touchid/native-provisioning.jsonl` must reach `AKS_MAPPING_ENABLED`.
+If a previous boot ended at `AKS_OUTCOME_UNKNOWN`, confirm with the read-only
+op `0x51` that nothing was created (`present=false`) before archiving that
+journal out of the way — never delete it as the first move.
+
+### 3.4 Enroll
+
+```sh
+t2touch enroll        # polkit grant + a few touches, as the desktop user
+t2touch status        # ready, 1 fingerprint
+t2touch verify        # verify-match (done)
+```
+
+This talks to the t2touch `fprintd` facade; `fprintd-enroll` is *not* used (it
+runs as root, and the daemon only accepts a claim from the user's own session).
+
+### 3.5 Lock screen PAM
+
+```sh
+sudo <this profile>/touchid/setup.sh      # e.g. ~/omageeko-profiles/profiles/MacBookPro16,2/touchid
+omarchy system lock                       # Super+Ctrl+L, then touch
+```
+
+`setup.sh` is idempotent and self-explaining: it puts `pam_fprintd.so` where PAM
+can load it (the host's own module when the distribution package provides it,
+otherwise extracted from the Tumbleweed `fprintd-pam` RPM into `/opt/t2-touchid`
+and referenced by absolute path), writes `/etc/pam.d/omarchy-lock-fingerprint`,
+adds an `fprintd-list` (the lock probe and `omarchy-apply-lock` read that
+format), and installs the resume hook + fprintd stop timeout.
+
+### 3.6 What deliberately stays password-only
+
+- **SDDM greeter (`initial login`)**: SDDM 0.21 has no fingerprint API, and the
+  daemon only lets the authenticating user's own session claim the reader;
+  `sddm-greeter` runs as `sddm` and the bus policy allows only `root` and the
+  user. It answers `Access denied` in milliseconds.
+- **sudo**: the vendor sudoers sets `Defaults targetpw`, so PAM authenticates as
+  `root`; and the desktop user has `NOPASSWD: ALL`.
+- **polkit**: polkitd is a root system service with no logind session, so it
+  cannot claim the reader.
+
+Re-running `omarchy setup security fingerprint` or `omarchy-apply-lock` removes
+the lock stack when only the `/usr/local/bin` shim exists (apply-lock trusts
+`/usr/bin/fprintd-list` only): re-run `touchid/setup.sh` afterwards, or install
+`fprintd-pam` into the host snapshot to get the distribution module and CLI.
+
+## 4. Manual after an install
 
 - Wi-Fi: `nmcli device wifi connect <SSID>` or the bar menu — one polkit password, then the profile
   is stored.
 - Bluetooth: pair from the bar; `bt-agent` (layer 05) is what keeps pairing from looping.
-- Nothing else: no fingerprint enrolment, no dock, no external monitors (until one is used — put its
-  rule in `monitors.lua` above).
+- Nothing else: no dock, no external monitors (until one is used — put its
+  rule in `monitors.lua` above). Touch ID is §3: firmware, port, provision,
+  enroll (`t2touch enroll`), then `touchid/setup.sh` for the lock screen.
 
-## 4. If a future Omarchy changes the format of these files
+## 5. If a future Omarchy changes the format of these files
 
 `monitors.lua` / `input.lua` are Hyprland's Lua config as Omarchy 4.x reads it: if upstream renames a
 field, the layer still copies the file, Hyprland warns and ignores the unknown key. Fix the profile

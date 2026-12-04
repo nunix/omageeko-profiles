@@ -9,8 +9,10 @@ three one-word preferences (theme, terminal, browser) and the host packages that
 needs. This repo is where those live when they outgrow the checkout — several machines, or machines
 that belong to someone else.
 
-Nothing here is executable. A profile is data, read by `sles/install.sh` and layers 04/05 of
-omageeko-immutable.
+Nothing here is an installer: a profile is data, read by `sles/install.sh` and layers 04/05 of
+omageeko-immutable. The one exception is `profiles/MacBookPro16,2/touchid/setup.sh`, the Touch ID
+host integration that machine needs and no package supplies; it is idempotent and self-explaining,
+and only that profile runs it.
 
 ---
 
@@ -96,6 +98,7 @@ check.sh                      structure check for every profile in profiles/
 profiles/
   _template/                  a skeleton to copy; not installed anywhere
   MacBookPro16,2/             a real profile (Apple T2 MacBook, the T2 kernel prerequisite included)
+    touchid/                  its Touch ID lock-screen integration (setup.sh + why each piece is needed)
 ```
 
 Each profile directory has the same shape as the ones in omageeko-immutable's `sles/hosts/`:
@@ -230,7 +233,7 @@ files is affected by upstream changes.
 | Profile | Machine | What it carries |
 |---|---|---|
 | `_template` | none (skeleton) | empty comments explaining each file; copy it, do not install it |
-| `MacBookPro16,2` | Apple MacBook Pro 16,2 (T2, bare metal) | eDP-1 alone at 1.6, touchpad/gestures, `lumon`/`ghostty`/`brave`, no host packages — and a README with the T2 kernel, dracut and `brcmfmac` prerequisites a profile cannot install |
+| `MacBookPro16,2` | Apple MacBook Pro 16,2 (T2, bare metal) | eDP-1 alone at 1.6, touchpad/gestures, `lumon`/`ghostty`/`brave`, no host packages — a README with the T2 kernel, dracut, `brcmfmac` and bridgeOS prerequisites a profile cannot install, plus `touchid/` for lock-screen Touch ID |
 
 ---
 
